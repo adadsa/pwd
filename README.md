@@ -23,8 +23,3 @@ python3 -m vault.cli serve --port 8900
 - 导出 Excel 有独立「导出密码」（至少 6 位，不能与主密码相同）
 - 只监听回环，禁止 `--host 0.0.0.0`
 - `vault.db`、导出物、`.env` 已在 `.gitignore` 中屏蔽，绝不入库
-
-## 外部凭据来源
-
-`vault/importers.py` 导入时需要读取 devops 仓库根（默认 `password/` 的上级目录）的
-`gharonia.db`、`aliyun.db`、`.env`，可用环境变量 `VAULT_DEVOPS_ROOT` 覆盖。

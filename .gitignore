@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 加密库本体与导出物（含凭据/密文，绝不入库）
+vault.db
+vault.db-*
+vault-export*.json
+vault-export*.xlsx
+
+# 环境与备份
+*.env
+.env
+.env.*
+*.bak
+
+# 本地工具/临时
+.deepworks/
+.opencode/
+outputs/
+tmp/

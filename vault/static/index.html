@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>密码库 · devops</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- 解锁页 -->
+<section id="gate" class="gate">
+  <div class="gate-card">
+    <h1>🔐 密码库</h1>
+    <p class="muted">主密码只在本地内存里派生密钥，不落盘、不上传。忘了就没了。</p>
+    <form id="gate-form">
+      <input id="master" type="password" placeholder="主密码" autocomplete="current-password" autofocus>
+      <button type="submit" id="gate-btn">解锁</button>
+    </form>
+    <p id="gate-msg" class="msg"></p>
+    <p class="muted small">数据文件：<code id="db-path">vault.db</code></p>
+  </div>
+</section>
+
+<!-- 主界面 -->
+<section id="app" class="app hidden">
+  <header class="topbar">
+    <div class="brand">🔐 密码库 <span id="total" class="chip"></span></div>
+    <input id="search" type="search" placeholder="搜索名称 / 账号 / 分类 / 备注…">
+    <div class="actions">
+      <button id="btn-add" class="primary">＋ 新增</button>
+      <button id="btn-export" title="导出加密备份（JSON）">导出</button>
+      <button id="btn-xlsx" title="导出 Excel（每次需输入导出密码）">导出 Excel</button>
+      <button id="btn-passwd" title="更换主密码">改主密码</button>
+      <button id="btn-lock" class="danger">锁定</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="list-pane">
+      <ul id="list"></ul>
+      <p id="list-empty" class="muted small hidden">没有匹配的条目</p>
+    </aside>
+
+    <section class="detail-pane">
+      <div id="empty-hint" class="muted">左侧选一条，或点「＋ 新增」。</div>
+
+      <article id="detail" class="detail hidden">
+        <div class="detail-head">
+          <h2 id="d-name"></h2>
+          <span id="d-cat" class="chip"></span>
+          <div class="spacer"></div>
+          <button id="btn-dup">复制</button>
+          <button id="btn-edit">编辑</button>
+          <button id="btn-del" class="danger">删除</button>
+        </div>
+        <dl class="fields">
+          <dt>账号</dt><dd><span id="d-user" class="mono"></span><button class="copy" data-field="username">复制</button></dd>
+          <dt id="dt-pass">密码</dt>
+          <dd id="dd-pass">
+            <span id="d-pass" class="mono mask">••••••••</span>
+            <button id="btn-reveal">显示</button>
+            <button class="copy" data-field="password">复制</button>
+          </dd>
+          <dt>地址</dt><dd><span id="d-url" class="mono"></span><button class="copy" data-field="url">复制</button></dd>
+          <dt>自定义字段</dt><dd id="d-fields" class="field-list"></dd>
+          <dt>附件</dt><dd id="d-attach" class="field-list"></dd>
+          <dt>分类</dt><dd id="d-cat2"></dd>
+          <dt>来源</dt><dd id="d-source" class="muted small"></dd>
+          <dt>备注</dt><dd id="d-notes" class="notes"></dd>
+          <dt>更新时间</dt><dd id="d-updated" class="muted small"></dd>
+        </dl>
+      </article>
+
+      <form id="form" class="form hidden">
+        <h2 id="form-title">新增条目</h2>
+        <input type="hidden" id="f-id">
+        <label>名称<input id="f-name" required maxlength="120"></label>
+        <label>分类<input id="f-cat" list="cat-list" maxlength="40" placeholder="服务器 / 数据库 / 云账号…"></label>
+        <datalist id="cat-list"></datalist>
+        <label>账号<input id="f-user" autocomplete="off"></label>
+        <label>密码<input id="f-pass" type="password" autocomplete="new-password"></label>
+        <label>地址<input id="f-url" placeholder="https://… 或 root@1.2.3.4:22"></label>
+        <label>来源<input id="f-source" maxlength="120" placeholder="导入来源标识（留空 = 手工条目）"></label>
+        <div class="field-editor">
+          <div class="field-editor-head">
+            <span>自定义字段</span>
+            <button type="button" id="btn-add-field" class="mini">＋ 添加</button>
+          </div>
+          <div id="f-fields" class="field-rows"></div>
+        </div>
+        <label>备注<textarea id="f-notes" rows="3"></textarea></label>
+        <label class="inline"><input id="f-show" type="checkbox"> 显示密码</label>
+        <div class="form-actions">
+          <button type="submit" class="primary">保存</button>
+          <button type="button" id="btn-cancel">取消</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="idle"></span>
+    <span class="spacer"></span>
+    <span class="muted small">仅 127.0.0.1 · 密码不入日志 · 空闲自动锁定</span>
+  </footer>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>

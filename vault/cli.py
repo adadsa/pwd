@@ -2,7 +2,7 @@
 """vault.cli —— 本地加密密码库的命令行入口。
 
 常用:
-    python3 -m vault.cli init            # 建库 + 设主密码 + 导入现有凭据（推荐一次到位）
+    python3 -m vault.cli init            # 建库 + 设主密码
     python3 -m vault.cli serve           # 起本地站点 → http://127.0.0.1:8899
     python3 -m vault.cli list            # 列表（不显示密码）
     python3 -m vault.cli show 拓普        # 看某条（密码默认掩码，--field password 才显示）
@@ -10,7 +10,6 @@
     python3 -m vault.cli rm 条目名       # 删除
     python3 -m vault.cli passwd          # 换主密码（全量重加密）
     python3 -m vault.cli export --out backup.json   # 加密备份
-    python3 -m vault.cli import          # 再跑一次导入（幂等，不会重复）
 
 主密码一律 `getpass` 交互输入，不接受命令行参数（避免进 shell 历史）。
 
@@ -83,15 +82,6 @@ def cmd_init(args):
     master = _prompt_master(confirm=True, prompt="设置主密码（至少 %d 位）: " % MASTER_MIN_LEN)
     vault.create(master, overwrite=args.force)
     print("✅ 建库完成：%s（600），当前 0 条" % args.db)
-
-    if not args.no_import:
-        from . import importers
-        print("开始导入现有凭据…")
-        result = importers.import_all(vault, include_remote=not args.skip_remote)
-        for label, count in result["stats"].items():
-            print("  %-28s %d 条" % (label, count))
-        print("✅ 导入完成：新增 %d / 更新 %d，共 %d 条"
-              % (result["created"], result["updated"], vault.count()))
     vault.lock()
     print("下一步：python3 -m vault.cli serve   → http://127.0.0.1:%d" % DEFAULT_PORT)
     return 0
@@ -393,20 +383,6 @@ def cmd_export(args):
     return 0
 
 
-def cmd_import(args):
-    from . import importers
-    vault = _open_unlocked(args)
-    try:
-        result = importers.import_all(vault, include_remote=not args.skip_remote)
-        for label, count in result["stats"].items():
-            print("  %-28s %d 条" % (label, count))
-        print("✅ 新增 %d / 更新 %d，共 %d 条"
-              % (result["created"], result["updated"], vault.count()))
-    finally:
-        vault.lock()
-    return 0
-
-
 def cmd_status(args):
     vault = Vault(args.db)
     if not vault.exists():
@@ -425,10 +401,8 @@ def build_parser():
     parser.add_argument("--db", default=DEFAULT_DB, help="库文件（默认仓库根 vault.db）")
     sub = parser.add_subparsers(dest="command")
 
-    p = sub.add_parser("init", help="建库 + 设主密码（默认顺带导入现有凭据）")
+    p = sub.add_parser("init", help="建库 + 设主密码")
     p.add_argument("--force", action="store_true", help="覆盖已存在的库")
-    p.add_argument("--no-import", action="store_true", help="只建空库，不导入")
-    p.add_argument("--skip-remote", action="store_true", help="不连拓普读 MySQL 账号")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("serve", help="起本地站点")
@@ -502,10 +476,6 @@ def build_parser():
     p.add_argument("--plaintext", action="store_true", help="导出明文（危险）")
     p.add_argument("--out", help="输出文件名")
     p.set_defaults(func=cmd_export)
-
-    p = sub.add_parser("import", help="再次导入现有凭据（幂等）")
-    p.add_argument("--skip-remote", action="store_true")
-    p.set_defaults(func=cmd_import)
 
     p = sub.add_parser("status", help="看库文件状态（不需要主密码）")
     p.set_defaults(func=cmd_status)

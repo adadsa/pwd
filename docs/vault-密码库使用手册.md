@@ -37,7 +37,7 @@
 ```bash
 cd ~/devops
 
-# 1) 建库（设主密码 + 自动导入现有凭据，一条命令到位）
+# 1) 建库（设主密码，一条命令到位）
 python3 -m vault.cli init
 
 # 2) 起站点（浏览器打开 http://127.0.0.1:8899）
@@ -93,7 +93,7 @@ sudo bash scripts/setup_vault_nginx_gateway.sh --move-blm   # 装 nginx + 把 bl
 
 | 命令 | 作用 |
 |---|---|
-| `init [--force] [--no-import] [--skip-remote]` | 建库 + 设主密码；默认顺带导入（`--force` 会覆盖老库） |
+| `init [--force]` | 建库 + 设主密码（`--force` 会覆盖老库） |
 | `serve [--host 127.0.0.1] [--port 8899] [--idle 900]` | 起本地站点 |
 | `list [关键字] [--json]` | 列条目（**不含密码**） |
 | `show <id或名称> [--field password]` | 看单条；名称支持唯一子串 |
@@ -101,7 +101,6 @@ sudo bash scripts/setup_vault_nginx_gateway.sh --move-blm   # 装 nginx + 把 bl
 | `rm <id或名称> [--yes]` | 删除 |
 | `passwd` | 换主密码 = 换盐 + 换密钥 + **全量重加密**（单事务） |
 | `export [--plaintext] [--out F]` | 默认导出**仍加密**的备份；`--plaintext` 才出明文（600 权限 + 自己尽快删） |
-| `import [--skip-remote]` | 再跑一次导入（**幂等**：按「名称+来源」更新，不会重复堆条目） |
 | `status` | 看库文件大小/条数/权限（**不需要主密码**） |
 
 主密码一律 `getpass` 交互输入，**不接受命令行参数**（避免进 shell 历史/进程列表）。
@@ -113,7 +112,6 @@ sudo bash scripts/setup_vault_nginx_gateway.sh --move-blm   # 装 nginx + 把 bl
 - 左侧列表按 **分类** 分块（sticky 标题，带条数）。
 - gharonia 生产 `.env` 的 26 个密钥**合并成 8 组**：微信小程序 / 微信支付 / 京东 / OSS / 短信·通知·客服 / 地图·推广 / 数据库·缓存 / 站点缓存令牌；组内每一行都是 `KEY=value`，详情页逐行「显示/复制」，不用整段复制。
 - 旧库（一行一条）**不用手工迁移**：解锁后首次读列表时，`meta.data_version` 低于 2 会自动合并（`vault/grouping.py`，幂等）。锁定状态下 `/api/status` 仍显示迁移前的条数，属正常。
-- 想强制重新导入可跑 `python3 -m vault.cli import`（需要主密码），它同样按分组写库并清理旧标题。
 
 ## 四、库结构（两页纸）
 
@@ -130,26 +128,7 @@ item(id, blob, updated_at)
 
 ---
 
-## 五、导入来源（`import` / `init` 会自动做）
-
-| 来源 | 内容 | 备注 |
-|---|---|---|
-| `gharonia.db` 的 `env` 表（`is_secret=1`） | 26 个密钥（DB/Redis/OSS/5 套小程序 AppSecret/微信支付/京东 token/短信/支付/通知） | 依赖 `scripts/gharonia_env_sync.py` 已同步 |
-| 同上（`DB_PASSWORD`） | 国华 mysql8 root（`gharonia-prod-mysql`）单列一条 | 端口 `127.0.0.1:3366` |
-| `aliyun.db` / `aliyun_account` | 阿里云账号控制台密码 + AK/SK | 每个账号一条 |
-| `aliyun.db` / `ctyun_account` | 天翼云控制台账号密码 + AK/SK | |
-| `aliyun.db` / `tencent_account` | 腾讯云控制台 + SecretId/Key | 含金蝶那套 |
-| 仓库 `.env` `[bulaomei]` | 不老莓 root/宝塔密码 | ⚠️ SSH 已仅钥匙，此密码只对宝塔面板/云控制台有效，**建议轮换** |
-| 仓库 `.env` `[tencent_win]` | 金蝶 Windows RDP | 只在 VPN 内可达 |
-| 仓库 `.env` 其他段的 `*SECRET/*KEY/*PASS/*TOKEN` | 微信小程序 AppSecret 等 | |
-| 拓普 `~/scripts/.env` | MySQL `readonly_user` | SSH 读取，`--skip-remote` 可跳过 |
-| `~/.git-credentials` | Gitea HTTPS 管理员 | 历史遗留，建议轮换后删掉该文件 |
-
-导入只打印**条目名与条数**，不打印任何密码。
-
----
-
-## 六、日常操作
+## 五、日常操作
 
 ```bash
 # 加一条（密码不会进 shell 历史）
@@ -169,18 +148,17 @@ python3 -m vault.cli show 拓普 --field password
 
 ---
 
-## 七、已知限制 / 后续可做
+## 六、已知限制 / 后续可做
 
 1. **没有自动填充/浏览器插件**——这是「本地看密码」不是「替代 Bitwarden 日常用」。
 2. **单用户**：一个 `vault.db` 一份主密码；多人共用要各自建库，别共享。
 3. **无审计日志**：谁什么时候看过哪条没有记录（本地单人场景够用；要审计得加表）。
 4. **备份要自己做**：`export` 出来的加密包直接改后缀回灌即可（同主密码）；`vault.db` 本身也可直接拷。
-5. 导入是**快照式**：`.env` 改了之后要再跑 `import`；`gharonia.db` 那条链路仍由 `scripts/gharonia_env_sync.py` 负责。
-6. 若将来要上「附件/TOTP/分享」，需要再加表；当前故意不做，保持小而可审计。
+5. 若将来要上「附件/TOTP/分享」，需要再加表；当前故意不做，保持小而可审计。
 
 ---
 
-## 八、出问题怎么办
+## 七、出问题怎么办
 
 | 现象 | 原因 / 处理 |
 |---|---|

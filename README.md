@@ -10,7 +10,7 @@
 
 ```bash
 cd ~/devops/password
-python3 -m vault.cli init          # 建库 + 设主密码 + 导入现有凭据
+python3 -m vault.cli init          # 建库 + 设主密码
 python3 -m vault.cli serve --port 8900
 ```
 
